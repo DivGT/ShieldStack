@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+backend/.venv/
+
+# Local runtime data; do not publish
+backend/.shieldstack.token
+backend/audit_logs.json
+backend/user_blocklist.json
+backend/*.log
+backend/shieldstack.pid
+
+# Local environment files
+.env
+.env.*
+!.env.example
