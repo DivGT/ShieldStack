@@ -1,0 +1,9 @@
+{
+  "name": "com.shieldstack.guard",
+  "description": "ShieldStack Guard Native Messaging Host",
+  "path": "shieldstack_host.bat",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://pkedfcbnndmpcjdelcmapgbamiobbgkm/"
+  ]
+}
