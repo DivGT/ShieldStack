@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "ShieldStack Guard",
+  "version": "2.0.0",
+  "description": "Enterprise AI Privacy Guardrail, PII Redaction & Prompt Injection Defense Engine",
+  "permissions": [
+    "storage",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:5000/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content-script.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "shield.png",
+    "48": "shield.png",
+    "128": "shield.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ShieldStack Guard"
+  }
+}

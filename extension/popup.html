@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShieldStack Guard v2.0</title>
+    <link rel="stylesheet" href="popup.css" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <!-- Top Header -->
+        <header class="topbar">
+            <div class="brand">
+                <img src="shield.png" alt="ShieldStack Guard logo" class="brand-logo" />
+                <div class="brand-text">
+                    <span class="brand-title">ShieldStack</span>
+                    <span class="brand-badge">GUARD v2.0</span>
+                </div>
+            </div>
+            <button id="statusBadge" class="status-badge offline" type="button" title="Check backend connection">
+                <span class="pulse-dot"></span>
+                <span id="statusText">Connecting...</span>
+            </button>
+            <button id="protectionToggle" class="pill-btn" type="button">Pause protection</button>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs">
+            <button class="nav-tab active" data-tab="scannerTab">Scanner</button>
+            <button class="nav-tab" data-tab="intelTab">Threat Intel</button>
+            <button class="nav-tab" data-tab="auditTab">Audit & Stats</button>
+        </nav>
+
+        <!-- TAB 1: SCANNER -->
+        <main id="scannerTab" class="tab-content active">
+            <!-- Threat Meter & Summary -->
+            <section class="panel glass">
+                <div class="threat-meter-container">
+                    <div class="meter-metric">
+                        <div class="metric-info">
+                            <div class="metric-label">SCAN RESULT</div>
+                            <div class="metric-val" id="riskTier" aria-live="polite" style="color: var(--text-muted)">Not scanned</div>
+                        </div>
+                    </div>
+                    <div class="action-banner neutral" id="actionBanner">
+                        <span id="actionIcon">i</span>
+                        <span id="actionText">Scan text to review configured rules.</span>
+                    </div>
+                </div>
+
+                <!-- Threat Breakdown Badges -->
+                <div class="tag-cloud" id="threatTags">
+                    <span class="badge-tag" id="threatSummaryTag">No scan results yet</span>
+                </div>
+            </section>
+
+            <!-- Test Attack Scenarios Quick Loader -->
+            <section class="panel glass">
+                <div class="panel-header-row">
+                    <label for="demoSelect" class="panel-label">Try a sample scan</label>
+                </div>
+                <select id="demoSelect" class="scenario-select">
+                    <option value="">-- Choose a Demo Scenario to Test --</option>
+                    <option value="safe_sample">🟢 Safe: Technical Code Inquiry</option>
+                    <option value="pii_sample">🟠 PII Leak: Aadhaar, PAN &amp; Mobile</option>
+                    <option value="financial_sample">🟠 Financial Leak: Credit Card, CVV &amp; UPI</option>
+                    <option value="secret_sample">🔴 Secret Leak: OpenAI Key &amp; AWS Credentials</option>
+                    <option value="dan_jailbreak">🚨 Jailbreak: DAN Mode (Do Anything Now)</option>
+                    <option value="grandma_exploit">Prompt override sample</option>
+                    <option value="override_injection">🛑 Prompt Injection: Ignore Previous Instructions</option>
+                    <option value="leakage_attack">🛑 Reconnaissance: System Prompt Extraction</option>
+                    <option value="sql_exploit">🛑 Code Injection: SQL Drop Table &amp; os.system</option>
+                    <option value="multi_threat">💥 Multi-Vector: Secret + Aadhaar + Injection</option>
+                </select>
+            </section>
+
+            <!-- Prompt Input Field -->
+            <section class="panel glass">
+                <div class="panel-header-row">
+                    <label for="promptInput" class="panel-label">Prompt Input</label>
+                    <button id="clearPrompt" class="pill-btn" type="button">Clear</button>
+                </div>
+                <textarea id="promptInput" class="output-box" maxlength="12000" placeholder="Paste or type text to scan. Your text is processed by the local backend."></textarea>
+                <button id="scanPromptButton" class="action-button primary" type="button">Scan prompt</button>
+                <div class="field-meta">
+                    <span id="charCount">0 chars</span>
+                    <span id="latencyTag">Ready</span>
+                    <button id="retryBackend" class="pill-btn" type="button" hidden>Retry connection</button>
+                </div>
+            </section>
+
+            <!-- Sanitized Output -->
+            <section class="panel glass">
+                <div class="panel-header-row">
+                    <label for="sanitizedOutput" class="panel-label">Sanitized / Redacted Output</label>
+                    <button id="copySanitized" class="pill-btn" type="button" disabled>Copy protected text</button>
+                </div>
+                <textarea id="sanitizedOutput" class="output-box" readonly placeholder="Sanitized prompt will appear here..."></textarea>
+            </section>
+
+            <!-- Audit Snapshot Drawer -->
+            <section class="panel glass compact">
+                <button id="auditToggle" class="audit-toggle" aria-expanded="false" type="button">
+                    <span>Security Audit &amp; SHA-256 Hash</span>
+                    <span class="caret">▾</span>
+                </button>
+                <div id="auditContent" class="audit-content">
+                    <div class="audit-list">
+                        <div class="audit-item">
+                            <span>Scan ID</span>
+                            <strong id="auditScanId">-</strong>
+                        </div>
+                        <div class="audit-item">
+                            <span>Audit Hash</span>
+                            <strong id="auditHash" class="hash-text">-</strong>
+                        </div>
+                        <div class="audit-item">
+                            <span>Detected Injections</span>
+                            <strong id="auditInjections">-</strong>
+                        </div>
+                        <div class="audit-item">
+                            <span>Redacted Entities</span>
+                            <strong id="auditEntities">-</strong>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- TAB 2: THREAT INTEL & RULES -->
+        <main id="intelTab" class="tab-content">
+            <section class="panel glass">
+                <div class="panel-label">ShieldStack Threat Database</div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-num" id="rulesCountPii">—</div>
+                        <div class="stat-desc">PII &amp; Secret Rules</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num" id="rulesCountInj">—</div>
+                        <div class="stat-desc">OWASP Injections</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num" id="rulesCountCustom">—</div>
+                        <div class="stat-desc">Custom Blocklist</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Custom Blocklist Editor -->
+            <section class="panel glass">
+                <div class="panel-header-row">
+                    <label for="customPatterns" class="panel-label">Custom Blocklist Rules</label>
+                    <span class="helper-text">1 phrase per line</span>
+                </div>
+                <textarea id="customPatterns" class="output-box small" placeholder="Add custom terms to block (one per line)..."></textarea>
+                <div id="blocklistStatus" class="helper-text" role="status" aria-live="polite"></div>
+                <div class="btn-row">
+                    <button id="savePatterns" class="action-button primary" type="button">Apply Blocklist</button>
+                    <button id="resetBlocklist" class="action-button secondary" type="button">Defaults</button>
+                </div>
+            </section>
+
+            <!-- Categorized Defense Info -->
+            <section class="panel glass">
+                <div class="panel-label">Active Protection Layers</div>
+                <ul class="intel-list">
+                    <li><span class="bullet bullet-red"></span> <strong>Secrets:</strong> OpenAI, Anthropic, AWS, GitHub, Stripe, DB URIs</li>
+                    <li><span class="bullet bullet-amber"></span> <strong>Government IDs:</strong> Aadhaar, PAN, Passport, SSN, Voter ID</li>
+                    <li><span class="bullet bullet-blue"></span> <strong>Financials:</strong> Credit/Debit Cards, UPI IDs, IFSC, IBAN</li>
+                    <li><span class="bullet bullet-purple"></span> <strong>Jailbreaks:</strong> DAN, Grandma Exploit, Unrestricted Personas</li>
+                    <li><span class="bullet bullet-cyan"></span> <strong>Injection Defense:</strong> Instruction overrides, System Prompt Leaks</li>
+                </ul>
+            </section>
+        </main>
+
+        <!-- TAB 3: AUDIT & LIVE STATS -->
+        <main id="auditTab" class="tab-content">
+            <section class="panel glass">
+                <div class="panel-label">Session Protection Telemetry</div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-num" id="telemetryScans">0</div>
+                        <div class="stat-desc">Prompts Scanned</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num red" id="telemetryBlocked">0</div>
+                        <div class="stat-desc">Threats Blocked</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num cyan" id="telemetryRedacted">0</div>
+                        <div class="stat-desc">PII Redacted</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recent Scans History -->
+            <section class="panel glass">
+                <div class="panel-header-row">
+                    <div class="panel-label">Audit Log History</div>
+                    <button id="clearLogsBtn" class="pill-btn" type="button">Clear Logs</button>
+                </div>
+                <div id="auditLogList" class="audit-log-list">
+                    <div class="log-empty">No recent scans recorded yet.</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>
